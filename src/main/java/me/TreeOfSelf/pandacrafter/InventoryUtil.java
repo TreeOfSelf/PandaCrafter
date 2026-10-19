@@ -86,42 +86,64 @@ public class InventoryUtil {
 
 	@SuppressWarnings("UnstableApiUsage")
 	public static boolean tryTakeItems(Storage<ItemVariant> storage, List<ItemStack> stacks, boolean simulate) {
-		stacks = deepCopy(stacks);
-
 		try (Transaction transaction = Transaction.openOuter()) {
-			for (StorageView<ItemVariant> view : storage) {
-				ItemVariant variant = view.getResource();
-
-				if (variant.isBlank()) {
-					continue;
+			if (takeItems(storage, deepCopy(stacks), transaction)) {
+				if (!simulate) {
+					transaction.commit();
 				}
+				return true;
+			}
+			return false;
+		}
+	}
 
-				Iterator<ItemStack> i = stacks.iterator();
+	@SuppressWarnings("UnstableApiUsage")
+	private static boolean takeItems(Storage<ItemVariant> storage, List<ItemStack> stacks, Transaction transaction) {
+		for (StorageView<ItemVariant> view : storage) {
+			ItemVariant variant = view.getResource();
 
-				while (i.hasNext()) {
-					ItemStack current = i.next();
+			if (variant.isBlank()) {
+				continue;
+			}
 
-					if (variant.matches(current)) {
-						int remaining = current.getCount() - (int) view.extract(variant, current.getCount(), transaction);
+			Iterator<ItemStack> i = stacks.iterator();
 
-						if (remaining > 0) {
-							current.setCount(remaining);
-						} else {
-							i.remove();
-						}
+			while (i.hasNext()) {
+				ItemStack current = i.next();
+
+				if (variant.matches(current)) {
+					int remaining = current.getCount() - (int) view.extract(variant, current.getCount(), transaction);
+
+					if (remaining > 0) {
+						current.setCount(remaining);
+					} else {
+						i.remove();
 					}
-				}
-
-				if (stacks.isEmpty()) {
-					if (!simulate) {
-						transaction.commit();
-					}
-
-					return true;
 				}
 			}
 
-			return false;
+			if (stacks.isEmpty()) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// Takes the ingredients and inserts the results in one transaction: both happen or neither does
+	@SuppressWarnings("UnstableApiUsage")
+	public static boolean tryCraftInto(Storage<ItemVariant> from, List<ItemStack> ingredients, Storage<ItemVariant> to, List<ItemStack> results) {
+		try (Transaction transaction = Transaction.openOuter()) {
+			if (!takeItems(from, deepCopy(ingredients), transaction)) {
+				return false;
+			}
+			for (ItemStack stack : results) {
+				if (to.insert(ItemVariant.of(stack), stack.getCount(), transaction) < stack.getCount()) {
+					return false;
+				}
+			}
+			transaction.commit();
+			return true;
 		}
 	}
 

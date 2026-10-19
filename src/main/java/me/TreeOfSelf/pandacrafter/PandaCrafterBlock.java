@@ -182,18 +182,16 @@ public class PandaCrafterBlock extends BaseEntityBlock implements PolymerBlock {
 
 			Container inventoryInFront = HopperBlockEntity.getContainerAt(world, pos.relative(facing));
 			Storage<ItemVariant> storage = ItemStorage.SIDED.find(world, pos.relative(facing), facing.getOpposite());
-			boolean hasCrafted = false;
 
+			// Ingredients are taken for real before any result goes out: if taking fails, nothing is made
 			if (inventoryInFront != null) {
-				if (InventoryUtil.tryPutItems(inventoryInFront, craftingResults, facing.getOpposite(), true)) {
+				if (InventoryUtil.tryPutItems(inventoryInFront, craftingResults, facing.getOpposite(), true)
+					&& InventoryUtil.tryTakeItems(ingredientStorage, ingredients, false)) {
 					InventoryUtil.tryPutItems(inventoryInFront, craftingResults, facing.getOpposite(), false);
-					hasCrafted = true;
 				}
 			} else if (storage != null) {
-				if (InventoryUtil.tryPutItems(storage, craftingResults)) {
-					hasCrafted = true;
-				}
-			} else {
+				InventoryUtil.tryCraftInto(ingredientStorage, ingredients, storage, craftingResults);
+			} else if (InventoryUtil.tryTakeItems(ingredientStorage, ingredients, false)) {
 				Vec3 spawnPos = Vec3.atCenterOf(pos).add(0.7 * facing.getStepX(), 0.7 * facing.getStepY(), 0.7 * facing.getStepZ());
 				for (ItemStack craftingResult : craftingResults) {
 					DefaultDispenseItemBehavior.spawnItem(world, craftingResult, 6, facing, spawnPos);
@@ -201,12 +199,6 @@ public class PandaCrafterBlock extends BaseEntityBlock implements PolymerBlock {
 
 				world.levelEvent(1000, pos, 0);
 				world.levelEvent(2000, pos, facing.get3DDataValue());
-
-				hasCrafted = true;
-			}
-
-			if (hasCrafted) {
-				InventoryUtil.tryTakeItems(ingredientStorage, ingredients, false);
 			}
 		}
 	}
