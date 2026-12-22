@@ -8,7 +8,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
+import net.minecraft.core.dispenser.DropItemDispenseBehavior;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -92,7 +92,7 @@ public class PandaCrafterBlock extends BaseEntityBlock implements PolymerBlock {
 			for (int i = 0; i < 3; i++) {
 				for (int j = 0; j < 3; j++) {
 					int index = i * 3 + j;
-					gui.setSlot(index, new Slot(pandaCrafterBlockEntity, index, 62 + j * 18, 17 + i * 18));
+					gui.setSlot(index, new Slot(pandaCrafterBlockEntity, index, 62 + j * 18, 17 + i * 18, Slot.Section.INPUT));
 				}
 			}
 
@@ -194,7 +194,7 @@ public class PandaCrafterBlock extends BaseEntityBlock implements PolymerBlock {
 			} else if (InventoryUtil.tryTakeItems(ingredientStorage, ingredients, false)) {
 				Vec3 spawnPos = Vec3.atCenterOf(pos).add(0.7 * facing.getStepX(), 0.7 * facing.getStepY(), 0.7 * facing.getStepZ());
 				for (ItemStack craftingResult : craftingResults) {
-					DefaultDispenseItemBehavior.spawnItem(world, craftingResult, 6, facing, spawnPos);
+					DropItemDispenseBehavior.spawnItem(world, craftingResult, 6, facing, spawnPos);
 				}
 
 				world.levelEvent(1000, pos, 0);
